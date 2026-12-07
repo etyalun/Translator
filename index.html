@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多國語言翻譯器 | 繁中雙行對照</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 Inter 與思源黑體字型，確保中英日韓法顯示美觀清晰 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 50%, #f5f3ff 100%);
+            min-height: 100vh;
+        }
+        /* 輕微震動動畫，用於提醒使用者尚未選擇語言 */
+        @keyframes gentle-shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+        .animate-shake {
+            animation: gentle-shake 0.35s ease-in-out;
+        }
+    </style>
+</head>
+<body class="text-slate-700 antialiased selection:bg-sky-100 selection:text-sky-900">
+
+    <!-- 主容器 -->
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6">
+
+        <!-- 頂部導覽列：左側標題 + 右上角即時日期、時間與天氣 -->
+        <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white/85 backdrop-blur-md border border-slate-200/80 rounded-3xl px-5 py-4 shadow-sm">
+            <!-- 左側品牌與標題 -->
+            <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-400 to-indigo-400 flex items-center justify-center text-white shadow-sm shrink-0">
+                    <!-- 翻譯圖示 SVG -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight">多國語言翻譯器</h1>
+                    <p class="text-xs sm:text-sm text-slate-500">繁體中文 ⇄ 多語系雙行對照・語音朗讀・專有名詞在地化</p>
+                </div>
+            </div>
+
+            <!-- 右上角資訊小卡：今天日期、即時時間與天氣 -->
+            <div class="flex flex-wrap items-center justify-between md:justify-end gap-3 bg-slate-50/90 border border-slate-200/70 rounded-2xl px-4 py-2.5">
+                <!-- 日期與時間 -->
+                <div class="flex items-center gap-2.5 pr-3 border-r border-slate-200/80">
+                    <div class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <div class="leading-tight">
+                        <div id="current-date" class="text-xs font-medium text-slate-500">載入日期中...</div>
+                        <div id="current-time" class="text-base font-bold text-slate-800 tabular-nums tracking-wide">--:--:--</div>
+                    </div>
+                </div>
+
+                <!-- 天氣顯示（支援點擊手動更新） -->
+                <button id="refresh-weather-btn" type="button" title="點擊重新整理天氣" class="flex items-center gap-2.5 text-left hover:bg-white rounded-xl px-2 py-1 transition cursor-pointer group">
+                    <span id="weather-icon" class="text-2xl leading-none select-none">⛅</span>
+                    <div class="leading-tight">
+                        <div class="flex items-center gap-1.5">
+                            <span id="weather-temp" class="text-sm font-bold text-slate-800">--°C</span>
+                            <span id="weather-desc" class="text-xs font-medium text-sky-600 bg-sky-50 px-1.5 py-0.5 rounded-md">更新中</span>
+                        </div>
+                        <div id="weather-location" class="text-[11px] text-slate-400 group-hover:text-slate-600 transition">取得位置中...</div>
+                    </div>
+                </button>
+            </div>
+        </header>
+
+        <!-- 主要輸入與語言選擇卡片 -->
+        <main class="bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-3xl p-5 sm:p-7 shadow-sm space-y-6">
+
+            <!-- 步驟 1：輸入欲翻譯的文字內容 -->
+            <div class="space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <label for="source-text" class="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+                        輸入文字內容
+                    </label>
+                    <div class="flex items-center gap-3">
+                        <span id="char-count" class="text-xs text-slate-400 tabular-nums">0 字元</span>
+                        <button id="clear-btn" type="button" class="text-xs text-slate-400 hover:text-rose-500 font-medium transition cursor-pointer">
+                            清除內容
+                        </button>
+                    </div>
+                </div>
+
+                <textarea
+                    id="source-text"
+                    rows="4"
+                    placeholder="請輸入您想翻譯的中文或其他語言文字（支援多行句子與專有名詞自動在地化）..."
+                    class="w-full rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-3.5 text-slate-800 placeholder-slate-400 text-base leading-relaxed focus:bg-white focus:border-sky-400 focus:ring-4 focus:ring-sky-100 focus:outline-none transition resize-y"
+                ></textarea>
+
+                <!-- 快速範例句子 -->
+                <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                    <span class="text-xs text-slate-400">快速範例：</span>
+                    <button type="button" class="sample-btn text-xs bg-slate-100 hover:bg-sky-50 hover:text-sky-700 text-slate-600 px-2.5 py-1 rounded-full border border-transparent hover:border-sky-200 transition cursor-pointer" data-text="我想帶朋友去台北101看夜景，順便喝珍珠奶茶和吃小籠包。">
+                        專有名詞測試
+                    </button>
+                    <button type="button" class="sample-btn text-xs bg-slate-100 hover:bg-sky-50 hover:text-sky-700 text-slate-600 px-2.5 py-1 rounded-full border border-transparent hover:border-sky-200 transition cursor-pointer" data-text="早安！今天天氣非常晴朗，祝你有美好的一天。">
+                        日常問候
+                    </button>
+                    <button type="button" class="sample-btn text-xs bg-slate-100 hover:bg-sky-50 hover:text-sky-700 text-slate-600 px-2.5 py-1 rounded-full border border-transparent hover:border-sky-200 transition cursor-pointer" data-text="請問附近有推薦的夜市或咖啡廳嗎？我想找個安靜的地方休息。">
+                        旅遊詢問
+                    </button>
+                    <button type="button" class="sample-btn text-xs bg-slate-100 hover:bg-sky-50 hover:text-sky-700 text-slate-600 px-2.5 py-1 rounded-full border border-transparent hover:border-sky-200 transition cursor-pointer" data-text="感謝您今天的寶貴意見。我們會盡快整理會議紀錄並寄給大家。">
+                        商務溝通
+                    </button>
+                </div>
+            </div>
+
+            <!-- 步驟 2：選擇翻譯後的目標語言（支援複選） -->
+            <div id="language-section" class="space-y-3 pt-2 border-t border-slate-100">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+                        請先選擇翻譯後的語言（可複選）
+                    </span>
+                    <div class="flex items-center gap-2">
+                        <button id="toggle-all-langs-btn" type="button" class="text-xs font-medium text-sky-600 hover:text-sky-800 bg-sky-50 hover:bg-sky-100 px-2.5 py-1 rounded-full transition cursor-pointer">
+                            全選語言
+                        </button>
+                        <span id="selected-lang-badge" class="text-xs font-medium text-amber-600 bg-amber-50 border border-amber-200/80 px-2.5 py-0.5 rounded-full">
+                            尚未選擇語言
+                        </span>
+                    </div>
+                </div>
+
+                <!-- 語言複選按鈕群組 (英文、日文、韓文、法文) -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" role="group" aria-label="複選翻譯後的語言">
+                    <button type="button" class="lang-btn group flex items-center justify-between p-3.5 rounded-2xl border-2 border-slate-200/90 bg-slate-50/50 hover:bg-white hover:border-sky-300 transition-all cursor-pointer text-left" data-lang="English" data-label="英文" data-tts="en-US" aria-pressed="false">
+                        <div class="flex items-center gap-2.5">
+                            <span class="check-box w-5 h-5 rounded-md border-2 border-slate-300 bg-white flex items-center justify-center text-white transition shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                </svg>
+                            </span>
+                            <div>
+                                <div class="text-sm font-bold text-slate-800 group-hover:text-sky-700">英文</div>
+                                <div class="text-xs text-slate-400">English</div>
+                            </div>
+                        </div>
+                        <span class="lang-code text-xs font-bold px-2 py-1 rounded-lg bg-slate-200/70 text-slate-600 group-hover:bg-sky-100 group-hover:text-sky-700 transition">EN</span>
+                    </button>
+
+                    <button type="button" class="lang-btn group flex items-center justify-between p-3.5 rounded-2xl border-2 border-slate-200/90 bg-slate-50/50 hover:bg-white hover:border-sky-300 transition-all cursor-pointer text-left" data-lang="Japanese" data-label="日文" data-tts="ja-JP" aria-pressed="false">
+                        <div class="flex items-center gap-2.5">
+                            <span class="check-box w-5 h-5 rounded-md border-2 border-slate-300 bg-white flex items-center justify-center text-white transition shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                </svg>
+                            </span>
+                            <div>
+                                <div class="text-sm font-bold text-slate-800 group-hover:text-sky-700">日文</div>
+                                <div class="text-xs text-slate-400">日本語</div>
+                            </div>
+                        </div>
+                        <span class="lang-code text-xs font-bold px-2 py-1 rounded-lg bg-slate-200/70 text-slate-600 group-hover:bg-sky-100 group-hover:text-sky-700 transition">JA</span>
+                    </button>
+
+                    <button type="button" class="lang-btn group flex items-center justify-between p-3.5 rounded-2xl border-2 border-slate-200/90 bg-slate-50/50 hover:bg-white hover:border-sky-300 transition-all cursor-pointer text-left" data-lang="Korean" data-label="韓文" data-tts="ko-KR" aria-pressed="false">
+                        <div class="flex items-center gap-2.5">
+                            <span class="check-box w-5 h-5 rounded-md border-2 border-slate-300 bg-white flex items-center justify-center text-white transition shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                </svg>
+                            </span>
+                            <div>
+                                <div class="text-sm font-bold text-slate-800 group-hover:text-sky-700">韓文</div>
+                                <div class="text-xs text-slate-400">한국어</div>
+                            </div>
+                        </div>
+                        <span class="lang-code text-xs font-bold px-2 py-1 rounded-lg bg-slate-200/70 text-slate-600 group-hover:bg-sky-100 group-hover:text-sky-700 transition">KO</span>
+                    </button>
+
+                    <button type="button" class="lang-btn group flex items-center justify-between p-3.5 rounded-2xl border-2 border-slate-200/90 bg-slate-50/50 hover:bg-white hover:border-sky-300 transition-all cursor-pointer text-left" data-lang="French" data-label="法文" data-tts="fr-FR" aria-pressed="false">
+                        <div class="flex items-center gap-2.5">
+                            <span class="check-box w-5 h-5 rounded-md border-2 border-slate-300 bg-white flex items-center justify-center text-white transition shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 opacity-0 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                </svg>
+                            </span>
+                            <div>
+                                <div class="text-sm font-bold text-slate-800 group-hover:text-sky-700">法文</div>
+                                <div class="text-xs text-slate-400">Français</div>
+                            </div>
+                        </div>
+                        <span class="lang-code text-xs font-bold px-2 py-1 rounded-lg bg-slate-200/70 text-slate-600 group-hover:bg-sky-100 group-hover:text-sky-700 transition">FR</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 內嵌提示訊息區（取代 alert） -->
+            <div id="inline-message" class="hidden rounded-2xl px-4 py-3 text-sm font-medium flex items-center gap-2.5"></div>
+
+            <!-- 執行翻譯按鈕 -->
+            <div class="pt-1 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <p class="text-xs text-slate-400">快捷鍵提示：按下 <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-600 font-sans">Ctrl</kbd> + <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-600 font-sans">Enter</kbd> 快速翻譯</p>
+                <button id="translate-btn" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-600 hover:to-indigo-600 active:scale-[0.99] text-white font-semibold shadow-sm hover:shadow-md transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+                    <svg id="translate-icon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                    <svg id="loading-spinner" class="hidden animate-spin w-5 h-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span id="translate-btn-text">開始翻譯</span>
+                </button>
+            </div>
+        </main>
+
+        <!-- 步驟 3：雙行翻譯結果顯示區（繁體中文 + 目標語言 + 專有名詞建議） -->
+        <section id="result-section" class="bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-3xl p-5 sm:p-7 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-base font-bold text-slate-800">雙行對照翻譯結果</h2>
+                        <p id="result-subtitle" class="text-xs text-slate-400">第一行顯示繁體中文，第二行顯示翻譯後的語言</p>
+                    </div>
+                </div>
+
+                <!-- 複製與朗讀控制按鈕（有結果時顯示） -->
+                <div id="result-actions" class="hidden flex items-center gap-2">
+                    <button id="stop-speak-btn" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-medium transition cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />
+                        </svg>
+                        停止朗讀
+                    </button>
+                    <button id="copy-result-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-medium transition cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                        複製全部結果
+                    </button>
+                </div>
+            </div>
+
+            <!-- 空白預覽狀態 -->
+            <div id="empty-state" class="py-10 text-center space-y-2">
+                <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+                    </svg>
+                </div>
+                <p class="text-sm font-medium text-slate-500">尚未產生翻譯結果</p>
+                <p class="text-xs text-slate-400">輸入文字並複選目標語言後，點擊「開始翻譯」即可查看雙行對照與專有名詞建議</p>
+            </div>
+
+            <!-- 載入中骨架屏 -->
+            <div id="loading-state" class="hidden space-y-3 py-2">
+                <div class="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 space-y-2.5 animate-pulse">
+                    <div class="h-4 bg-slate-200 rounded-md w-3/4"></div>
+                    <div class="h-4 bg-sky-100 rounded-md w-2/3"></div>
+                </div>
+                <div class="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 space-y-2.5 animate-pulse">
+                    <div class="h-4 bg-slate-200 rounded-md w-5/6"></div>
+                    <div class="h-4 bg-sky-100 rounded-md w-4/5"></div>
+                </div>
+            </div>
+
+            <!-- 雙行對照結果列表 -->
+            <div id="dual-line-container" class="hidden space-y-4"></div>
+        </section>
+
+        <!-- 最近翻譯紀錄（有紀錄時顯示） -->
+        <section id="history-section" class="hidden bg-white/80 backdrop-blur-md border border-slate-200/80 rounded-3xl p-5 sm:p-6 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-700 flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    最近翻譯紀錄
+                </h3>
+                <button id="clear-history-btn" type="button" class="text-xs text-slate-400 hover:text-rose-500 transition cursor-pointer">清除紀錄</button>
+            </div>
+            <div id="history-list" class="space-y-2"></div>
+        </section>
+
+    </div>
+
+    <!-- 浮動 Toast 提示訊息（取代 alert） -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-300 bg-slate-800/90 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-lg">
+        已複製到剪貼簿
+    </div>
+
+    <script>
+        /**
+         * =================================================================
+         * 全域狀態與 DOM 元素參照
+         * =================================================================
+         */
+        const LANGUAGE_META = {
+            English:  { lang: 'English',  label: '英文', native: 'English',  tts: 'en-US' },
+            Japanese: { lang: 'Japanese', label: '日文', native: '日本語',    tts: 'ja-JP' },
+            Korean:   { lang: 'Korean',   label: '韓文', native: '한국어',    tts: 'ko-KR' },
+            French:   { lang: 'French',   label: '法文', native: 'Français', tts: 'fr-FR' }
+        };
+
+        const state = {
+            selectedLangs: [],         // 支援複選，儲存語言代碼陣列，例如 ['English', 'Japanese']
+            isTranslating: false,
+            latestResults: [],         // 儲存最新多語系翻譯結果 [{ language, pairs, properNouns }]
+            history: []                // 儲存最近翻譯紀錄
+        };
+
+        // DOM 元素
+        const sourceTextEl = document.getElementById('source-text');
+        const charCountEl = document.getElementById('char-count');
+        const clearBtn = document.getElementById('clear-btn');
+        const langBtns = document.querySelectorAll('.lang-btn');
+        const toggleAllLangsBtn = document.getElementById('toggle-all-langs-btn');
+        const sampleBtns = document.querySelectorAll('.sample-btn');
+        const selectedLangBadge = document.getElementById('selected-lang-badge');
+        const languageSection = document.getElementById('language-section');
+        const inlineMessage = document.getElementById('inline-message');
+        const translateBtn = document.getElementById('translate-btn');
+        const translateBtnText = document.getElementById('translate-btn-text');
+        const translateIcon = document.getElementById('translate-icon');
+        const loadingSpinner = document.getElementById('loading-spinner');
+
+        const emptyState = document.getElementById('empty-state');
+        const loadingState = document.getElementById('loading-state');
+        const dualLineContainer = document.getElementById('dual-line-container');
+        const resultActions = document.getElementById('result-actions');
+        const resultSubtitle = document.getElementById('result-subtitle');
+        const copyResultBtn = document.getElementById('copy-result-btn');
+        const stopSpeakBtn = document.getElementById('stop-speak-btn');
+
+        const historySection = document.getElementById('history-section');
+        const historyList = document.getElementById('history-list');
+        const clearHistoryBtn = document.getElementById('clear-history-btn');
+        const toastEl = document.getElementById('toast');
+
+        /**
+         * =================================================================
+         * 1. 右上角：即時日期、時間與天氣模組
+         * =================================================================
+         */
+        function updateDateTime() {
+            const now = new Date();
+            const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const weekDay = weekDays[now.getDay()];
+
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+
+            document.getElementById('current-date').textContent = `${year}/${month}/${day} (週${weekDay})`;
+            document.getElementById('current-time').textContent = `${hours}:${minutes}:${seconds}`;
+        }
+
+        /**
+         * 將 WMO 天氣代碼轉換為中文描述與圖示
+         */
+        function parseWeatherCode(code) {
+            if (code === 0) return { desc: '晴朗', icon: '☀️' };
+            if (code <= 3) return { desc: '多雲時晴', icon: '⛅' };
+            if (code === 45 || code === 48) return { desc: '有霧', icon: '🌫️' };
+            if (code >= 51 && code <= 57) return { desc: '毛毛雨', icon: '🌦️' };
+            if (code >= 61 && code <= 67) return { desc: '下雨', icon: '🌧️' };
+            if (code >= 71 && code <= 77) return { desc: '降雪', icon: '❄️' };
+            if (code >= 80 && code <= 82) return { desc: '陣雨', icon: '🌦️' };
+            if (code >= 95) return { desc: '雷陣雨', icon: '⛈️' };
+            return { desc: '陰天', icon: '☁️' };
+        }
+
+        /**
+         * 透過 Open-Meteo 免費即時天氣 API 抓取氣溫與天氣狀態
+         */
+        async function fetchWeather(lat, lon, locationName) {
+            const tempEl = document.getElementById('weather-temp');
+            const descEl = document.getElementById('weather-desc');
+            const iconEl = document.getElementById('weather-icon');
+            const locEl = document.getElementById('weather-location');
+
+            try {
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&timezone=auto`;
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('天氣 API 回應失敗');
+                const data = await res.json();
+
+                if (data.current_weather) {
+                    const temp = Math.round(data.current_weather.temperature);
+                    const info = parseWeatherCode(data.current_weather.weathercode);
+                    tempEl.textContent = `${temp}°C`;
+                    descEl.textContent = info.desc;
+                    iconEl.textContent = info.icon;
+                    locEl.textContent = locationName;
+                }
+            } catch (error) {
+                // 若離線或 API 暫時無法連線，提供友善的預設值
+                tempEl.textContent = '22°C';
+                descEl.textContent = '舒適晴朗';
+                iconEl.textContent = '⛅';
+                locEl.textContent = locationName;
+            }
+        }
+
+        /**
+         * 初始化天氣：優先嘗試瀏覽器定位，若使用者未授權則預設顯示新北市板橋區
+         */
+        function initWeather() {
+            const defaultLat = 25.012;
+            const defaultLon = 121.465;
+            const defaultLoc = '新北市板橋區';
+
+            if ('geolocation' in navigator) {
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        fetchWeather(pos.coords.latitude, pos.coords.longitude, '目前位置');
+                    },
+                    () => {
+                        fetchWeather(defaultLat, defaultLon, defaultLoc);
+                    },
+                    { timeout: 4000 }
+                );
+            } else {
+                fetchWeather(defaultLat, defaultLon, defaultLoc);
+            }
+        }
+
+        /**
+         * =================================================================
+         * 2. 輔助 UI 函式（訊息提示、複製、語音朗讀）
+         * =================================================================
+         */
+        let toastTimer = null;
+        function showToast(message) {
+            toastEl.textContent = message;
+            toastEl.classList.remove('opacity-0', 'translate-y-2');
+            toastEl.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toastEl.classList.add('opacity-0', 'translate-y-2');
+                toastEl.classList.remove('opacity-100', 'translate-y-0');
+            }, 2200);
+        }
+
+        function showInlineMessage(text, type = 'warning') {
+            inlineMessage.className = 'rounded-2xl px-4 py-3 text-sm font-medium flex items-center gap-2.5';
+            if (type === 'warning') {
+                inlineMessage.classList.add('bg-amber-50', 'text-amber-700', 'border', 'border-amber-200');
+            } else {
+                inlineMessage.classList.add('bg-rose-50', 'text-rose-700', 'border', 'border-rose-200');
+            }
+            inlineMessage.innerHTML = `
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                <span>${escapeHtml(text)}</span>
+            `;
+            inlineMessage.classList.remove('hidden');
+        }
+
+        function hideInlineMessage() {
+            inlineMessage.classList.add('hidden');
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        /**
+         * 使用相容 iFrame 的方式複製文字到剪貼簿
+         */
+        function copyToClipboard(text) {
+            const tempTextArea = document.createElement('textarea');
+            tempTextArea.value = text;
+            tempTextArea.style.position = 'fixed';
+            tempTextArea.style.opacity = '0';
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            try {
+                document.execCommand('copy');
+                showToast('已複製雙行翻譯結果');
+            } catch (err) {
+                showToast('複製失敗，請手動選取文字複製');
+            } finally {
+                document.body.removeChild(tempTextArea);
+            }
+        }
+
+        /**
+         * 使用瀏覽器內建語音合成朗讀文字（自動挑選對應語系語音並顯示停止按鈕）
+         */
+        function speakText(text, langCode, label = '') {
+            if (!('speechSynthesis' in window)) {
+                showToast('您的瀏覽器不支援語音朗讀功能');
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = langCode;
+            utterance.rate = 0.95;
+
+            // 嘗試尋找最符合該語言的語音包
+            const voices = window.speechSynthesis.getVoices();
+            const matchedVoice = voices.find(v => v.lang === langCode) ||
+                                 voices.find(v => v.lang.toLowerCase().startsWith(langCode.split('-')[0].toLowerCase()));
+            if (matchedVoice) {
+                utterance.voice = matchedVoice;
+            }
+
+            utterance.onstart = () => {
+                stopSpeakBtn.classList.remove('hidden');
+                if (label) showToast(`正在朗讀${label}譯文...`);
+            };
+            utterance.onend = () => {
+                stopSpeakBtn.classList.add('hidden');
+            };
+            utterance.onerror = () => {
+                stopSpeakBtn.classList.add('hidden');
+            };
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function stopSpeaking() {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+            stopSpeakBtn.classList.add('hidden');
+            showToast('已停止朗讀');
+        }
+
+        /**
+         * =================================================================
+         * 3. Gemini API 多國語言翻譯與專有名詞在地化核心邏輯
+         * =================================================================
+         */
+
+        /**
+         * 呼叫 Gemini API 一次翻譯多個目標語言，並回傳雙行結構與當地慣用專有名詞建議
+         * @param {string} inputText 使用者輸入的文字
+         * @param {Array<string>} targetLanguages 目標語言陣列（如 ['English', 'Japanese']）
+         * @returns {Promise<Array<{language: string, pairs: Array, properNouns: Array}>>}
+         */
+        async function callGeminiTranslate(inputText, targetLanguages) {
+            const apiKey = ""; // 執行環境會自動注入 API Key
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            const targetListStr = targetLanguages.join(', ');
+
+            const systemInstruction = `You are a professional, culturally-aware multilingual translator.
+Your task for EACH requested target language (${targetListStr}):
+1. Split the user's input text naturally by sentences or logical lines (keep short text as 1 item; split multi-sentence or multi-line text into aligned segments).
+2. For each segment, provide:
+   - "zhTW": The natural Traditional Chinese (繁體中文, Taiwan usage) version of the segment.
+   - "translated": The natural, idiomatic translation in that target language.
+3. PROPER NOUNS & LOCALIZATION (專有名詞在地化):
+   - Identify any proper nouns, landmarks, food names, brands, cultural terms, people, or specialized terms in the source text (e.g., 台北101, 珍珠奶茶, 小籠包, 夜市, 台積電, etc.).
+   - In the "translated" text, ALWAYS use the most commonly used local term in that target country/language.
+   - In the "properNouns" array for that language, list each detected proper noun with:
+     - "original": The original term in Traditional Chinese.
+     - "selected": The exact localized term you used inside the "translated" text (must match verbatim so the UI can replace it dynamically).
+     - "suggestions": 2 to 4 local translation options (the first item MUST be the exact "selected" term), each with:
+       - "term": The localized term in that target language.
+       - "note": A concise Traditional Chinese note (e.g., "當地最常用", "正式名稱", "口語常見", "音譯").
+   - If the input text contains no proper nouns, return an empty array [] for "properNouns".
+4. Return strictly valid JSON matching the schema, with one entry in "results" per requested target language in the exact same order.`;
+
+            const payload = {
+                contents: [
+                    {
+                        role: "user",
+                        parts: [{ text: `Translate the following text into these target languages: [${targetListStr}]. Provide aligned Traditional Chinese and localized proper noun suggestions:\n\n${inputText}` }]
+                    }
+                ],
+                systemInstruction: {
+                    parts: [{ text: systemInstruction }]
+                },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            results: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        language: { type: "STRING" },
+                                        pairs: {
+                                            type: "ARRAY",
+                                            items: {
+                                                type: "OBJECT",
+                                                properties: {
+                                                    zhTW: { type: "STRING" },
+                                                    translated: { type: "STRING" }
+                                                },
+                                                required: ["zhTW", "translated"],
+                                                propertyOrdering: ["zhTW", "translated"]
+                                            }
+                                        },
+                                        properNouns: {
+                                            type: "ARRAY",
+                                            items: {
+                                                type: "OBJECT",
+                                                properties: {
+                                                    original: { type: "STRING" },
+                                                    selected: { type: "STRING" },
+                                                    suggestions: {
+                                                        type: "ARRAY",
+                                                        items: {
+                                                            type: "OBJECT",
+                                                            properties: {
+                                                                term: { type: "STRING" },
+                                                                note: { type: "STRING" }
+                                                            },
+                                                            required: ["term", "note"],
+                                                            propertyOrdering: ["term", "note"]
+                                                        }
+                                                    }
+                                                },
+                                                required: ["original", "selected", "suggestions"],
+                                                propertyOrdering: ["original", "selected", "suggestions"]
+                                            }
+                                        }
+                                    },
+                                    required: ["language", "pairs", "properNouns"],
+                                    propertyOrdering: ["language", "pairs", "properNouns"]
+                                }
+                            }
+                        },
+                        required: ["results"]
+                    }
+                }
+            };
+
+            // 指數退避重試機制 (1s, 2s, 4s)
+            const maxRetries = 3;
+            let delay = 1000;
+
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                            delay *= 2;
+                            continue;
+                        }
+                        throw new Error(`HTTP 錯誤 (${response.status})`);
+                    }
+
+                    const result = await response.json();
+                    const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!rawText) {
+                        throw new Error('無法取得翻譯內容，請稍後再試');
+                    }
+
+                    const parsed = JSON.parse(rawText);
+                    if (!parsed.results || !Array.isArray(parsed.results) || parsed.results.length === 0) {
+                        throw new Error('翻譯結果格式異常');
+                    }
+                    return parsed.results;
+                } catch (err) {
+                    if (attempt < maxRetries) {
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        delay *= 2;
+                        continue;
+                    }
+                    throw err;
+                }
+            }
+        }
+
+        /**
+         * =================================================================
+         * 4. 畫面渲染邏輯（多語系雙行對照、專有名詞切換與翻譯紀錄）
+         * =================================================================
+         */
+
+        /**
+         * 安全替換譯文中的專有名詞（避免正則特殊字元問題）
+         */
+        function replaceTermInText(text, oldTerm, newTerm) {
+            if (!oldTerm || oldTerm === newTerm) return text;
+            if (text.includes(oldTerm)) {
+                return text.split(oldTerm).join(newTerm);
+            }
+            const escaped = oldTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            return text.replace(new RegExp(escaped, 'gi'), newTerm);
+        }
+
+        /**
+         * 渲染多語系雙行翻譯結果與專有名詞在地化建議選擇區
+         */
+        function renderMultiLangResults(results) {
+            dualLineContainer.innerHTML = '';
+
+            results.forEach((langResult) => {
+                const meta = LANGUAGE_META[langResult.language] || {
+                    lang: langResult.language,
+                    label: langResult.language,
+                    native: '',
+                    tts: 'en-US'
+                };
+
+                // 單一語系卡片容器
+                const langBlock = document.createElement('div');
+                langBlock.className = 'rounded-2xl border border-slate-200/90 bg-slate-50/40 overflow-hidden';
+
+                // 語系卡片頂部列（含語系標題、整段朗讀按鈕、複製此語言按鈕）
+                langBlock.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 bg-gradient-to-r from-sky-50/90 to-indigo-50/60 border-b border-slate-200/70">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-sky-500 text-white shadow-sm">${escapeHtml(meta.label)}</span>
+                            <span class="text-xs font-medium text-slate-500">${escapeHtml(meta.native)}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" class="speak-lang-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-sky-100/80 text-sky-700 border border-sky-200/80 text-xs font-semibold shadow-sm transition cursor-pointer">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                                </svg>
+                                朗讀${escapeHtml(meta.label)}
+                            </button>
+                            <button type="button" class="copy-lang-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200/80 text-xs font-medium transition cursor-pointer" title="複製此語言雙行結果">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                </svg>
+                                複製
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                // 綁定整段朗讀按鈕
+                langBlock.querySelector('.speak-lang-btn').addEventListener('click', () => {
+                    const fullTranslated = langResult.pairs.map(p => p.translated).join(' ');
+                    speakText(fullTranslated, meta.tts, meta.label);
+                });
+
+                // 綁定單一語系複製按鈕
+                langBlock.querySelector('.copy-lang-btn').addEventListener('click', () => {
+                    const formatted = langResult.pairs
+                        .map(p => `${p.zhTW}\n${p.translated}`)
+                        .join('\n\n');
+                    copyToClipboard(formatted);
+                });
+
+                // 內容區（包含雙行翻譯列表 + 專有名詞建議選擇區）
+                const bodyContainer = document.createElement('div');
+                bodyContainer.className = 'p-4 sm:p-5 space-y-3';
+
+                // 1. 雙行翻譯項目
+                langResult.pairs.forEach((pair) => {
+                    const pairCard = document.createElement('div');
+                    pairCard.className = 'rounded-2xl border border-slate-200/75 bg-white p-3.5 sm:p-4 hover:border-sky-200 transition-all space-y-2.5';
+
+                    pairCard.innerHTML = `
+                        <!-- 第一行：繁體中文 -->
+                        <div class="flex items-start gap-2.5">
+                            <span class="shrink-0 mt-0.5 text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">繁體中文</span>
+                            <p class="text-base text-slate-700 font-medium leading-relaxed break-words flex-1">${escapeHtml(pair.zhTW)}</p>
+                        </div>
+                        <!-- 分隔線 -->
+                        <div class="border-t border-dashed border-slate-200/80"></div>
+                        <!-- 第二行：翻譯後的語言 + 單句朗讀 -->
+                        <div class="flex items-start gap-2.5">
+                            <span class="shrink-0 mt-0.5 text-[11px] font-bold px-2 py-0.5 rounded-md bg-sky-100 text-sky-700">${escapeHtml(meta.label)}</span>
+                            <p class="text-base text-sky-800 font-semibold leading-relaxed break-words flex-1">${escapeHtml(pair.translated)}</p>
+                            <button type="button" class="speak-item-btn shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-600 text-xs font-medium transition cursor-pointer" title="朗讀此句">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                                </svg>
+                                朗讀
+                            </button>
+                        </div>
+                    `;
+
+                    pairCard.querySelector('.speak-item-btn').addEventListener('click', () => {
+                        speakText(pair.translated, meta.tts);
+                    });
+
+                    bodyContainer.appendChild(pairCard);
+                });
+
+                // 2. 專有名詞在地化建議選擇區（若有偵測到專有名詞才顯示）
+                if (langResult.properNouns && langResult.properNouns.length > 0) {
+                    const nounBox = document.createElement('div');
+                    nounBox.className = 'rounded-2xl border border-amber-200/80 bg-amber-50/50 p-3.5 sm:p-4 space-y-3';
+
+                    nounBox.innerHTML = `
+                        <div class="flex items-center gap-2 text-xs font-bold text-amber-800">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                            </svg>
+                            <span>專有名詞當地慣用譯法（點擊建議即可即時替換譯文）</span>
+                        </div>
+                        <div class="noun-items-list space-y-2.5"></div>
+                    `;
+
+                    const nounListEl = nounBox.querySelector('.noun-items-list');
+
+                    langResult.properNouns.forEach((noun) => {
+                        const nounRow = document.createElement('div');
+                        nounRow.className = 'flex flex-col sm:flex-row sm:items-center gap-2 bg-white/80 rounded-xl p-2.5 border border-amber-100';
+
+                        const origBadge = document.createElement('span');
+                        origBadge.className = 'shrink-0 text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg self-start sm:self-center';
+                        origBadge.textContent = noun.original;
+
+                        const optionsWrap = document.createElement('div');
+                        optionsWrap.className = 'flex flex-wrap items-center gap-1.5 flex-1';
+
+                        (noun.suggestions || []).forEach((sugg) => {
+                            const isSelected = sugg.term === noun.selected;
+                            const pillBtn = document.createElement('button');
+                            pillBtn.type = 'button';
+                            pillBtn.className = isSelected
+                                ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500 text-white shadow-sm transition cursor-pointer'
+                                : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-white hover:bg-amber-100/70 text-slate-700 border border-amber-200/80 transition cursor-pointer';
+
+                            pillBtn.innerHTML = `
+                                <span>${escapeHtml(sugg.term)}</span>
+                                <span class="text-[10px] px-1.5 py-0.5 rounded ${isSelected ? 'bg-amber-600/70 text-amber-50' : 'bg-amber-50 text-amber-700'}">${escapeHtml(sugg.note)}</span>
+                            `;
+
+                            pillBtn.addEventListener('click', () => {
+                                if (noun.selected === sugg.term) return;
+                                const oldTerm = noun.selected;
+                                langResult.pairs.forEach((p) => {
+                                    p.translated = replaceTermInText(p.translated, oldTerm, sugg.term);
+                                });
+                                noun.selected = sugg.term;
+                                renderMultiLangResults(state.latestResults);
+                                showToast(`已將「${noun.original}」更新為「${sugg.term}」`);
+                            });
+
+                            optionsWrap.appendChild(pillBtn);
+                        });
+
+                        nounRow.appendChild(origBadge);
+                        nounRow.appendChild(optionsWrap);
+                        nounListEl.appendChild(nounRow);
+                    });
+
+                    bodyContainer.appendChild(nounBox);
+                }
+
+                langBlock.appendChild(bodyContainer);
+                dualLineContainer.appendChild(langBlock);
+            });
+
+            const labels = results.map(r => (LANGUAGE_META[r.language]?.label || r.language)).join('、');
+            resultSubtitle.textContent = `雙行對照：繁體中文 ⇄ ${labels}`;
+            emptyState.classList.add('hidden');
+            loadingState.classList.add('hidden');
+            dualLineContainer.classList.remove('hidden');
+            resultActions.classList.remove('hidden');
+        }
+
+        /**
+         * 更新最近翻譯紀錄列表
+         */
+        function renderHistory() {
+            if (state.history.length === 0) {
+                historySection.classList.add('hidden');
+                return;
+            }
+            historySection.classList.remove('hidden');
+            historyList.innerHTML = '';
+
+            state.history.forEach((item) => {
+                const firstResult = item.results[0];
+                const labels = item.langs.map(l => LANGUAGE_META[l]?.label || l).join('、');
+                const row = document.createElement('button');
+                row.type = 'button';
+                row.className = 'w-full text-left p-3 rounded-2xl bg-slate-50/80 hover:bg-sky-50/70 border border-slate-100 hover:border-sky-200 transition flex items-center justify-between gap-3 cursor-pointer';
+                row.innerHTML = `
+                    <div class="min-w-0 flex-1 space-y-0.5">
+                        <div class="text-xs font-medium text-slate-700 truncate">${escapeHtml(firstResult.pairs[0].zhTW)}</div>
+                        <div class="text-xs font-semibold text-sky-700 truncate">${escapeHtml(firstResult.pairs[0].translated)}</div>
+                    </div>
+                    <span class="shrink-0 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-slate-500">${escapeHtml(labels)}</span>
+                `;
+                row.addEventListener('click', () => {
+                    sourceTextEl.value = item.sourceText;
+                    updateCharCount();
+                    state.selectedLangs = [...item.langs];
+                    updateLanguageButtonsUI();
+                    state.latestResults = JSON.parse(JSON.stringify(item.results));
+                    renderMultiLangResults(state.latestResults);
+                    showToast('已載入歷史翻譯紀錄');
+                });
+                historyList.appendChild(row);
+            });
+        }
+
+        /**
+         * 同步複選語言按鈕與徽章 UI
+         */
+        function updateLanguageButtonsUI() {
+            langBtns.forEach((btn) => {
+                const isSelected = state.selectedLangs.includes(btn.dataset.lang);
+                const codeBadge = btn.querySelector('.lang-code');
+                const checkBox = btn.querySelector('.check-box');
+                const checkIcon = checkBox.querySelector('svg');
+
+                btn.setAttribute('aria-pressed', String(isSelected));
+
+                if (isSelected) {
+                    btn.classList.remove('border-slate-200/90', 'bg-slate-50/50');
+                    btn.classList.add('border-sky-400', 'bg-sky-50/80', 'ring-4', 'ring-sky-100', 'shadow-sm');
+                    codeBadge.classList.remove('bg-slate-200/70', 'text-slate-600');
+                    codeBadge.classList.add('bg-sky-500', 'text-white');
+                    checkBox.classList.remove('border-slate-300', 'bg-white');
+                    checkBox.classList.add('border-sky-500', 'bg-sky-500');
+                    checkIcon.classList.remove('opacity-0');
+                } else {
+                    btn.classList.add('border-slate-200/90', 'bg-slate-50/50');
+                    btn.classList.remove('border-sky-400', 'bg-sky-50/80', 'ring-4', 'ring-sky-100', 'shadow-sm');
+                    codeBadge.classList.add('bg-slate-200/70', 'text-slate-600');
+                    codeBadge.classList.remove('bg-sky-500', 'text-white');
+                    checkBox.classList.add('border-slate-300', 'bg-white');
+                    checkBox.classList.remove('border-sky-500', 'bg-sky-500');
+                    checkIcon.classList.add('opacity-0');
+                }
+            });
+
+            const allLangKeys = Object.keys(LANGUAGE_META);
+            toggleAllLangsBtn.textContent = state.selectedLangs.length === allLangKeys.length ? '取消全選' : '全選語言';
+
+            if (state.selectedLangs.length === 0) {
+                selectedLangBadge.textContent = '尚未選擇語言';
+                selectedLangBadge.classList.add('text-amber-600', 'bg-amber-50', 'border-amber-200/80');
+                selectedLangBadge.classList.remove('text-sky-700', 'bg-sky-50', 'border-sky-200');
+            } else {
+                const labels = state.selectedLangs.map(l => LANGUAGE_META[l].label).join('、');
+                selectedLangBadge.textContent = `已選擇 ${state.selectedLangs.length} 種：${labels}`;
+                selectedLangBadge.classList.remove('text-amber-600', 'bg-amber-50', 'border-amber-200/80');
+                selectedLangBadge.classList.add('text-sky-700', 'bg-sky-50', 'border-sky-200');
+                hideInlineMessage();
+            }
+        }
+
+        /**
+         * 切換單一語言的複選狀態
+         */
+        function toggleLanguage(lang) {
+            const idx = state.selectedLangs.indexOf(lang);
+            if (idx > -1) {
+                state.selectedLangs.splice(idx, 1);
+            } else {
+                state.selectedLangs.push(lang);
+            }
+            updateLanguageButtonsUI();
+        }
+
+        /**
+         * 執行翻譯流程（包含驗證：必須先輸入文字並至少選擇一種語言）
+         */
+        async function handleTranslate() {
+            if (state.isTranslating) return;
+
+            const text = sourceTextEl.value.trim();
+            if (!text) {
+                showInlineMessage('請先輸入欲翻譯的文字內容。', 'warning');
+                sourceTextEl.focus();
+                return;
+            }
+
+            if (state.selectedLangs.length === 0) {
+                showInlineMessage('請先選擇至少一種目標語言（可複選英文、日文、韓文、法文）。', 'warning');
+                languageSection.classList.remove('animate-shake');
+                void languageSection.offsetWidth;
+                languageSection.classList.add('animate-shake');
+                return;
+            }
+
+            hideInlineMessage();
+            setLoading(true);
+
+            try {
+                const results = await callGeminiTranslate(text, state.selectedLangs);
+                state.latestResults = results;
+                renderMultiLangResults(results);
+
+                // 加入歷史紀錄（最多保留 5 筆）
+                state.history.unshift({
+                    sourceText: text,
+                    langs: [...state.selectedLangs],
+                    results: JSON.parse(JSON.stringify(results))
+                });
+                if (state.history.length > 5) state.history.pop();
+                renderHistory();
+            } catch (error) {
+                emptyState.classList.remove('hidden');
+                loadingState.classList.add('hidden');
+                dualLineContainer.classList.add('hidden');
+                resultActions.classList.add('hidden');
+                showInlineMessage(`翻譯時發生錯誤：${error.message || '請稍後再試'}`, 'error');
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        /**
+         * 切換翻譯載入中狀態
+         */
+        function setLoading(isLoading) {
+            state.isTranslating = isLoading;
+            translateBtn.disabled = isLoading;
+            if (isLoading) {
+                translateIcon.classList.add('hidden');
+                loadingSpinner.classList.remove('hidden');
+                const labels = state.selectedLangs.map(l => LANGUAGE_META[l].label).join('、');
+                translateBtnText.textContent = `翻譯為 ${labels} 中...`;
+                emptyState.classList.add('hidden');
+                dualLineContainer.classList.add('hidden');
+                resultActions.classList.add('hidden');
+                loadingState.classList.remove('hidden');
+            } else {
+                translateIcon.classList.remove('hidden');
+                loadingSpinner.classList.add('hidden');
+                translateBtnText.textContent = '開始翻譯';
+            }
+        }
+
+        function updateCharCount() {
+            charCountEl.textContent = `${sourceTextEl.value.length} 字元`;
+        }
+
+        /**
+         * =================================================================
+         * 5. 事件監聽綁定與初始化
+         * =================================================================
+         */
+        sourceTextEl.addEventListener('input', () => {
+            updateCharCount();
+            hideInlineMessage();
+        });
+
+        // Ctrl/Cmd + Enter 快捷鍵翻譯
+        sourceTextEl.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                handleTranslate();
+            }
+        });
+
+        // 清除輸入內容
+        clearBtn.addEventListener('click', () => {
+            sourceTextEl.value = '';
+            updateCharCount();
+            hideInlineMessage();
+            sourceTextEl.focus();
+        });
+
+        // 快速範例句子按鈕
+        sampleBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                sourceTextEl.value = btn.dataset.text;
+                updateCharCount();
+                hideInlineMessage();
+                showToast('已填入範例文字，請選擇目標語言');
+            });
+        });
+
+        // 目標語言按鈕點擊（複選切換）
+        langBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                toggleLanguage(btn.dataset.lang);
+            });
+        });
+
+        // 全選 / 取消全選語言按鈕
+        toggleAllLangsBtn.addEventListener('click', () => {
+            const allLangKeys = Object.keys(LANGUAGE_META);
+            if (state.selectedLangs.length === allLangKeys.length) {
+                state.selectedLangs = [];
+            } else {
+                state.selectedLangs = [...allLangKeys];
+            }
+            updateLanguageButtonsUI();
+        });
+
+        // 開始翻譯按鈕
+        translateBtn.addEventListener('click', handleTranslate);
+
+        // 複製全部多語系雙行結果
+        copyResultBtn.addEventListener('click', () => {
+            if (state.latestResults.length === 0) return;
+            const formatted = state.latestResults.map(res => {
+                const label = LANGUAGE_META[res.language]?.label || res.language;
+                const lines = res.pairs.map(p => `${p.zhTW}\n${p.translated}`).join('\n\n');
+                return `【${label}】\n${lines}`;
+            }).join('\n\n--------------------\n\n');
+            copyToClipboard(formatted);
+        });
+
+        // 停止朗讀按鈕
+        stopSpeakBtn.addEventListener('click', stopSpeaking);
+
+        // 清除歷史紀錄
+        clearHistoryBtn.addEventListener('click', () => {
+            state.history = [];
+            renderHistory();
+            showToast('已清除翻譯紀錄');
+        });
+
+        // 手動重新整理天氣
+        document.getElementById('refresh-weather-btn').addEventListener('click', () => {
+            showToast('正在更新天氣資訊...');
+            initWeather();
+        });
+
+        // 預先載入瀏覽器語音列表，確保朗讀時能選到最準確的語系發音
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.getVoices();
+            window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+        }
+
+        // 頁面載入完成後啟動時鐘與天氣
+        window.addEventListener('DOMContentLoaded', () => {
+            updateDateTime();
+            setInterval(updateDateTime, 1000);
+            initWeather();
+        });
+    </script>
+</body>
+</html>
